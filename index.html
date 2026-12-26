@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>うさロード</title>
+<meta name="claude:search" content="Top-down action RPG loot game in Japanese, a looter in the spirit of Borderlands. Pick one of five rabbit classes, fight carnivores through three short stages with a boss each, collect random gear in five rarities and eat vegetables to heal. A short story told in illustrated cards runs about the stolen Moon Carrot twists at every boss and ends in a choice with two endings, and full clears are recorded. One to three players join with a shared passphrase. Smooth indigo outlines and moonlit pastel colours in mint, lilac and peach.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&family=Mochiy+Pop+One&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="cv" aria-label="ゲーム画面"></canvas>
+
+<main id="title" class="screen">
+  <div class="corner"><claude-people></claude-people><claude-share></claude-share></div>
+  <div class="tools"><button id="t-help" class="btn sm">操作方法</button><button id="t-story" class="btn sm">あらすじ</button></div>
+  <h1>うさロード</h1>
+  <p class="lead">木の棒1本で旅立ち、肉食動物から装備を奪え</p>
+  <div id="roles" role="radiogroup" aria-label="役割を選ぶ"></div>
+  <section class="sheet">
+    <p id="t-clear" hidden></p>
+    <div id="roleinfo"></div>
+    <div class="form">
+      <label>なまえ<input id="nick" maxlength="8" autocomplete="off" placeholder="うさぎ"></label>
+      <label>合言葉<input id="room-word" maxlength="24" autocomplete="off" placeholder="例：にんじん畑"></label>
+      <button id="solo" class="btn">ひとりで出発</button>
+      <button id="coop" class="btn hot">合言葉で集まる</button>
+    </div>
+    <p id="p2pnote" hidden>合言葉は6文字以上で、他人に当てられにくいものにする。参加者の機器どうしが直接つながり、IPアドレスが相手に伝わるため、知り合いとだけ遊ぶ。</p>
+    <p id="msg" role="status"></p>
+  </section>
+</main>
+
+<main id="lobby" class="screen" hidden>
+  <h1>集合場所</h1>
+  <p class="lead">合言葉「<b id="lobword"></b>」を仲間に伝える（3人まで）</p>
+  <div id="seats"></div>
+  <section class="sheet narrow">
+    <p id="lobmsg" role="status"></p>
+    <div class="row"><button id="lobback" class="btn">トップに戻る</button><button id="lobgo" class="btn hot">出発する</button></div>
+  </section>
+</main>
+
+<div id="hud" hidden>
+  <div id="stat">
+    <canvas id="face" width="112" height="112"></canvas>
+    <div class="bars"><div id="myname"></div>
+      <div class="bar sh"><i id="shb"></i><span id="sht"></span></div>
+      <div class="bar hp"><i id="hpb"></i><span id="hpt"></span></div></div>
+  </div>
+  <button id="b-home" aria-label="トップに戻る"><canvas width="96" height="96"></canvas><span>トップ</span></button>
+  <div id="mates"></div>
+  <div id="goal"><b id="stname"></b><span id="obj"></span></div>
+  <div id="boss" hidden><b id="bname"></b><div class="bar"><i id="bbar"></i></div></div>
+  <div id="card" hidden></div>
+  <div id="btns">
+    <button id="b-bag" class="rb"><canvas width="96" height="96"></canvas><span>もちもの</span><kbd>B</kbd></button>
+    <button id="b-dodge" class="rb"><canvas width="96" height="96"></canvas><span>回避</span><kbd>Space</kbd><i></i></button>
+    <button id="b-skill" class="rb"><canvas width="96" height="96"></canvas><span id="skn"></span><kbd>E</kbd><i></i></button>
+    <button id="b-atk" class="rb"><canvas width="96" height="96"></canvas><span>攻撃</span></button>
+  </div>
+  <div id="stick" hidden><i></i></div>
+  <div id="talk" hidden><b></b><span></span></div>
+  <div id="banner" role="status"></div>
+</div>
+
+<div id="bag" class="over" hidden>
+  <section class="panel">
+    <header><h2>もちもの</h2><button id="b-help" class="btn sm">操作</button><button id="snd" class="btn sm">音を消す</button><button id="quit" class="btn sm">トップへ</button><button id="bagx" class="btn sm hot">とじる</button></header>
+    <div class="cols">
+      <div><h3>装備中</h3><div id="eqs"></div><h3>かばん <span id="bagn"></span></h3><div id="inv"></div></div>
+      <div><div id="det"></div><h3>つよさ</h3><dl id="sum"></dl></div>
+    </div>
+  </section>
+</div>
+
+<div id="story" role="dialog" aria-label="物語" hidden>
+  <canvas id="st-cv"></canvas>
+  <button id="st-skip" class="btn sm">スキップ</button>
+  <section id="st-box"><b id="st-who"></b><p id="st-tx" aria-live="polite"></p><footer><span id="st-n"></span><button id="st-next" class="btn hot">つぎへ</button></footer><div id="st-ch" hidden></div></section>
+</div>
+
+<div id="help" class="over" role="dialog" aria-labelledby="helpt" hidden>
+  <section class="panel"><h2 id="helpt">操作方法</h2><div id="helpl"></div>
+    <p id="helptip"><b>最初のコツ</b>木の棒は、敵のすぐ近くで当たる。赤い範囲は敵の攻撃の合図。外へ出るか回避でよける。</p>
+    <div class="row"><button id="helpx" class="btn hot">わかった</button></div></section>
+</div>
+
+<div id="leave" class="over" role="dialog" aria-labelledby="leavet" hidden>
+  <section class="panel small"><h2 id="leavet">トップに戻る？</h2><p id="leavep"></p>
+    <div class="row"><button id="leaveno" class="btn hot">ゲームを続ける</button><button id="leaveyes" class="btn">トップに戻る</button></div></section>
+</div>
+
+<div id="end" class="over" hidden>
+  <section class="panel small"><h2 id="endt"></h2><p id="endp"></p><div id="endeq"></div>
+    <p id="endmsg"></p>
+    <div class="row"><button id="endback" class="btn">トップに戻る</button><button id="endgo" class="btn hot">もう一度あそぶ</button></div></section>
+</div>
+
+<script src="data.js"></script>
+<script src="draw.js"></script>
+<script src="p2p.js"></script>
+<script src="game.js"></script>
+<script src="story.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>
